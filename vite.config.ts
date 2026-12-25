@@ -41,14 +41,18 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: 'dist',
       sourcemap: isAnalyze,
-      minify: isAnalyze ? false : 'esbuild',
+      // vite 8：esbuild 需单独安装，默认走 oxc 压缩
+      minify: isAnalyze ? false : 'oxc',
       rollupOptions: {
         output: {
-          manualChunks: {
-            'react-vendor': ['react', 'react-dom', 'react/jsx-runtime'],
-            'ui-vendor': ['sonner', '@radix-ui/react-dialog', '@radix-ui/react-dropdown-menu'],
-            'framer-motion': ['framer-motion'],
-            'lucide-icons': ['lucide-react'],
+          // vite 8 (rolldown) 的 manualChunks 仅支持函数形式（对象形式 TS2769 / 运行时 not a function）
+          manualChunks(id: string) {
+            if (!id.includes('/node_modules/')) return undefined;
+            if (/(?:^|\/)node_modules\/(?:react|react-dom)\//.test(id)) return 'react-vendor';
+            if (/(?:^|\/)node_modules\/(?:sonner|@radix-ui\/react-dialog|@radix-ui\/react-dropdown-menu)\//.test(id)) return 'ui-vendor';
+            if (/(?:^|\/)node_modules\/framer-motion\//.test(id)) return 'framer-motion';
+            if (/(?:^|\/)node_modules\/lucide-react\//.test(id)) return 'lucide-icons';
+            return undefined;
           },
           chunkFileNames: 'assets/[name]-[hash].js',
           entryFileNames: 'assets/[name]-[hash].js',
